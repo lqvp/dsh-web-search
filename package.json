@@ -1,0 +1,41 @@
+{
+  "name": "dsh-web-search",
+  "version": "0.1.0",
+  "description": "Kagi Search and a RustXNG → Kagi fallback chain as DeepSeek Harness web-seam search providers (ctx.web)",
+  "type": "module",
+  "main": "index.js",
+  "license": "MIT",
+  "files": [
+    "index.js",
+    "lib",
+    "cordis.patch.yml"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0",
+    "node": ">=20"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.2.0-alpha.2",
+    "@deepseek-ai/dsh-web": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "compatibility": {
+      "dsh": ">=0.2.2-rc.5 <0.3.0",
+      "node": ">=20",
+      "profiles": [
+        "web"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}

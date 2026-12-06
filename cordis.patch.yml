@@ -1,0 +1,46 @@
+# dsh-web-search — bundle patch layer
+#
+# `dsh plugin --profile web add /abs/path/to/dsh-web-search` installs the
+# package and appends it to `dsh.profile.bundles`; this layer then inserts the
+# row below. The row id must match both the package name and the `name`
+# exported by index.js.
+#
+# Selecting a provider is NOT done here: that belongs to the profile's own
+# patch layer (or the Web search settings page), which is applied after every
+# bundle layer and therefore wins over anything this file says.
+- insert:
+    - id: dsh-web-search
+      name: 'dsh-web-search'
+      config:
+        # Master switch. false unregisters both providers.
+        enabled: true
+        debug: false
+
+        kagi:
+          # Credential reference, never the key itself. Store the value with
+          #   dsh credentials set KAGI_SEARCH_API_KEY     (or Settings → Plugins)
+          # or put `KAGI_SEARCH_API_KEY: <key>` under `refs:` in
+          # ~/.dsh/.credentials.yaml. Get a key at https://kagi.com/api/keys.
+          apiKeyEnv: KAGI_SEARCH_API_KEY
+          baseUrl: https://kagi.com/api/v1
+          timeoutMs: 20000
+          safeSearch: true
+          region: ''
+
+        rustxng:
+          # Empty removes RustXNG from the chain.
+          baseUrl: http://100.66.232.115:29483
+          timeoutMs: 8000
+          language: ''
+          timeRange: ''
+          safeSearch: -1
+          categories: []
+
+        chain:
+          order: rustxng,kagi
+          # Sources a backend must return to stop the chain. 1 = only an empty
+          # result set fails over; 3 = a thin result set also tries the next one.
+          minResults: 1
+          promoteOnError: true
+          promoteOnEmpty: true
+          totalTimeoutMs: 30000
