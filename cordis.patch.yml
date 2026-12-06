@@ -29,7 +29,7 @@
 
         rustxng:
           # Empty removes RustXNG from the chain.
-          baseUrl: http://100.66.232.115:29483
+          baseUrl: http://127.0.0.1:8888
           timeoutMs: 8000
           language: ''
           timeRange: ''

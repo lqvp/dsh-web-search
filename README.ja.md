@@ -18,7 +18,7 @@ MCP サーバーを経由せず、内蔵の `web_search` ツールからその�
 ## インストール
 
 ```sh
-dsh plugin --profile web add /home/m/Documents/repos/dsh-web-search
+dsh plugin --profile web add /path/to/dsh-web-search
 ```
 
 `dsh.bundle.patch` を宣言しているので、`dsh.profile.bundles` への追加まで自動で行われます。
@@ -116,7 +116,7 @@ Every search backend failed.
 | `kagi.timeoutMs` | `20000` | 1 リクエストの上限 |
 | `kagi.safeSearch` | `true` | `filters.safe_search` |
 | `kagi.region` | `''` | `filters.region`（`jp` など） |
-| `rustxng.baseUrl` | `http://100.66.232.115:29483` | 空にするとチェーンから外れる |
+| `rustxng.baseUrl` | `http://127.0.0.1:8888` | 空にするとチェーンから外れる |
 | `rustxng.timeoutMs` | `8000` | 1 リクエストの上限 |
 | `rustxng.language` | `''` | `ja` など |
 | `rustxng.timeRange` | `''` | `day` / `week` / `month` / `year` |
