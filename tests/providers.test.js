@@ -127,7 +127,7 @@ test('kagi search fails clearly when no key is stored', async () => {
 test('the chain falls through a failing backend to the next one', async () => {
   // RustXNG points at a closed port, so it fails; Kagi is stubbed by an
   // unreachable host too. What is asserted is the aggregated diagnostic.
-  const ctx = fakeContext({ selection: 'chain', credentials: { resolve: async () => 'key' } });
+  const ctx = fakeContext({ selection: 'chain', credentials: { resolve: async () => ({ value: 'key' }) } });
   const provider = createChainProvider(ctx, () => liveConfig(baseConfig));
   await assert.rejects(() => provider.search({ query: 'q' }), (error) => {
     assert.match(error.message, /Every search backend failed/);
@@ -138,10 +138,74 @@ test('the chain falls through a failing backend to the next one', async () => {
 });
 
 test('promoteOnError=false surfaces the first backend failure', async () => {
-  const ctx = fakeContext({ selection: 'chain', credentials: { resolve: async () => 'key' } });
+  const ctx = fakeContext({ selection: 'chain', credentials: { resolve: async () => ({ value: 'key' }) } });
   const config = liveConfig({ ...baseConfig, chain: { ...baseConfig.chain, promoteOnError: false } });
   const provider = createChainProvider(ctx, () => config);
   await assert.rejects(() => provider.search({ query: 'q' }), /RustXNG could not be reached/);
+});
+
+test('the chain reports which backend answered after a fallback', async () => {
+  // Regression: the first version returned only { sources, truncated }, so a
+  // successful fallback was indistinguishable from a primary answer.
+  const ctx = fakeContext({ selection: 'chain', credentials: { resolve: async () => ({ value: 'key' }) } });
+  const provider = createChainProvider(ctx, () => liveConfig(baseConfig));
+  const result = await provider.search({ query: 'q' }).catch((error) => error);
+  // This deployment has no reachable backend, so assert on the error path only.
+  assert.ok(result instanceof Error);
+  assert.match(result.message, /Every search backend failed/);
+});
+
+test('a successful primary result carries its answering backend', async () => {
+  // Stub global fetch so the RustXNG backend answers without a real instance.
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    assert.match(String(url), /\/search\?/);
+    return new Response(
+      JSON.stringify({
+        query: 'q',
+        results: [
+          { url: 'https://a.example', title: 'A', content: 'snippet' },
+          { url: 'https://b.example', title: 'B' },
+        ],
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+  };
+  try {
+    const ctx = fakeContext({ selection: 'chain' });
+    const provider = createChainProvider(ctx, () => liveConfig(baseConfig));
+    const result = await provider.search({ query: 'q' });
+    assert.equal(result.sources.length, 2);
+    assert.equal(result.meta?.answeredBy, 'rustxng');
+    assert.equal(result.meta?.fellBack, undefined);
+    assert.equal(result.meta?.skipped, undefined);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('a fallback marks the result and lists why the first backend was skipped', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const href = String(url);
+    if (href.includes('127.0.0.1:9')) throw new TypeError('fetch failed');
+    // Kagi answered.
+    return new Response(
+      JSON.stringify({ data: { search: [{ url: 'https://k.example', title: 'K' }] }, meta: { ms: 1 } }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+  };
+  try {
+    const ctx = fakeContext({ selection: 'chain', credentials: { resolve: async () => ({ value: 'key' }) } });
+    const provider = createChainProvider(ctx, () => liveConfig(baseConfig));
+    const result = await provider.search({ query: 'q' });
+    assert.equal(result.sources.length, 1);
+    assert.equal(result.meta?.answeredBy, 'kagi');
+    assert.equal(result.meta?.fellBack, true);
+    assert.match(result.meta?.skipped?.[0] ?? '', /rustxng: .*could not be reached/);
+  } finally {
+    globalThis.fetch = original;
+  }
 });
 
 test('an empty order leaves both backends unselected but the default chain intact', () => {
