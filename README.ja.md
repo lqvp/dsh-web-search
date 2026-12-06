@@ -91,6 +91,17 @@ Every search backend failed.
 - kagi: Kagi answered HTTP 401 (general.no_authorization_provided). Check the KAGI_SEARCH_API_KEY credential.
 ```
 
+成功したときは、どのバックエンドが答えたかを `meta` で返します。
+`answeredBy` がバックエンド名、フォールバックしたときは `fellBack: true` と `skipped`（落ちた理由）が付きます。
+
+```js
+{ sources: [...], truncated: false,
+  meta: { answeredBy: 'kagi', fellBack: true,
+          skipped: ['rustxng: RustXNG could not be reached: fetch failed'] } }
+```
+
+`meta` は web seam の契約外ですが、seam は受け取った結果をそのまま返す
+（`capSources` がオブジェクトを展開する）ので、モデルには影響せず診断に使えます。
 ## 設定できること
 
 すべて `.volatile()` なので、再起動なしで設定ページから変更できます。
